@@ -1,0 +1,201 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Coffee Rating App</title>
+    
+<style>
+    * {
+        box-sizing: border-box;
+    }
+
+    body {
+        font-family: Arial, sans-serif;
+        background: linear-gradient(135deg, #f7eee5, #ead5c3);
+        margin: 0;
+        padding: 45px 20px;
+        color: #382216;
+    }
+
+    .container {
+        max-width: 650px;
+        margin: auto;
+        text-align: center;
+    }
+
+    h1 {
+        font-size: 36px;
+        margin-bottom: 10px;
+        color: #4b2c1c;
+    }
+
+    .subtitle {
+        color: #806451;
+        margin-bottom: 35px;
+        font-size: 16px;
+    }
+
+    .coffee-card {
+        background: #ffffff;
+        padding: 22px;
+        margin: 16px 0;
+        border-radius: 15px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        box-shadow: 0 5px 15px rgba(70, 40, 20, 0.09);
+        transition: transform 0.2s, box-shadow 0.2s;
+    }
+
+    .coffee-card:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 8px 20px rgba(70, 40, 20, 0.15);
+    }
+
+    .coffee-card h3 {
+        margin: 0 0 8px;
+        font-size: 19px;
+    }
+
+    .coffee-card p {
+        margin: 5px 0;
+        color: #806451;
+    }
+
+    button {
+        background: #75452b;
+        color: white;
+        border: none;
+        padding: 12px 23px;
+        border-radius: 8px;
+        font-size: 14px;
+        cursor: pointer;
+        transition: background 0.2s;
+    }
+
+    button:hover {
+        background: #4d2c1b;
+    }
+
+    .leader {
+        border: 2px solid #d49a36;
+        background: #fff9e9;
+    }
+
+    #message {
+        margin-top: 15px;
+        color: #a33;
+    }
+
+    @media (max-width: 480px) {
+        body {
+            padding: 25px 12px;
+        }
+
+        h1 {
+            font-size: 27px;
+        }
+
+        .coffee-card {
+            padding: 16px;
+        }
+    }
+</style>
+
+</head>
+<body>
+
+    <div class="container">
+        <h1>☕ Coffee Rating App</h1>
+        <p class="subtitle">Vote for your favourite coffee!</p>
+<h3 id="total-votes">Total Votes: 0</h3>
+        <div id="coffee-list">
+            Loading coffees...
+        </div>
+
+        <p id="message"></p>
+    </div>
+
+    <script>
+        const coffeeList = document.getElementById("coffee-list");
+        const message = document.getElementById("message");
+        const coffeeIcons = {
+    "Cappuccino": "☕",
+    "Espresso": "☕",
+    "Latte": "🥛",
+    "Mocha": "🍫",
+    "Cold Coffee": "🧋"
+};
+
+        async function loadCoffees() {
+            try {
+                const response = await fetch("/items");
+
+                if (!response.ok) {
+                    throw new Error("Could not load coffees");
+                }
+
+                const coffees = await response.json();
+const totalVotes = coffees.reduce((sum, coffee) => sum + coffee.votes, 0);
+
+document.getElementById("total-votes").textContent =
+    `Total Votes: ${totalVotes}`;
+                coffees.sort((a, b) => b.votes - a.votes);
+
+                coffeeList.innerHTML = "";
+
+                coffees.forEach((coffee, index) => {
+                    const card = document.createElement("div");
+
+                    card.className = "coffee-card";
+
+                    if (index === 0 && coffee.votes > 0) {
+                        card.classList.add("leader");
+                    }
+
+                    card.innerHTML = `
+                        <div>
+                            <h3>☕ ${coffee.name}</h3>
+                            <p>Votes: ${coffee.votes}</p>
+                            ${index === 0 && coffee.votes > 0 ? "<p>🏆 Most Popular</p>" : ""}
+                        </div>
+
+                        <button onclick="vote(${coffee.id})">
+                            Vote
+                        </button>
+                    `;
+
+                    coffeeList.appendChild(card);
+                });
+
+            } catch (error) {
+                message.textContent = "Unable to load coffees. Please refresh.";
+            }
+        }
+
+        async function vote(id) {
+            try {
+                message.textContent = "";
+
+                const response = await fetch(`/items/${id}/vote`, {
+                    method: "POST"
+                });
+
+                if (!response.ok) {
+                    throw new Error("Vote failed");
+                }
+
+                await loadCoffees();
+
+            } catch (error) {
+                message.textContent = "Unable to submit vote.";
+            }
+        }
+
+        loadCoffees();
+    </script>
+
+</body>
+</html>
